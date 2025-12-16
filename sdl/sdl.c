@@ -115,6 +115,24 @@ static char buf[KEYBOARD_BUFFER_SIZE];
  *   GLOBAL FUNCTIONS
  **********************/
 
+/* Default SDL emulator window configuration */
+static sdl_emulator_window_cfg_t emu_win_cfg = {
+    .width  = SDL_HOR_RES,
+    .height = SDL_VER_RES,
+    .title  = "LVGL SDL Emulator"
+};
+
+/* Full configuration setter */
+void sdl_set_emulator_window_cfg(const sdl_emulator_window_cfg_t *cfg)
+{
+    if (!cfg) return;
+
+    if (cfg->width)  emu_win_cfg.width  = cfg->width;
+    if (cfg->height) emu_win_cfg.height = cfg->height;
+    if (cfg->title)  emu_win_cfg.title  = cfg->title;
+}
+
+
 void sdl_init(void)
 {
     /*Initialize the SDL*/
@@ -127,8 +145,8 @@ void sdl_init(void)
     window_create(&monitor2);
     int x, y;
     SDL_GetWindowPosition(monitor2.window, &x, &y);
-    SDL_SetWindowPosition(monitor.window, x + (SDL_HOR_RES * SDL_ZOOM) / 2 + 10, y);
-    SDL_SetWindowPosition(monitor2.window, x - (SDL_HOR_RES * SDL_ZOOM) / 2 - 10, y);
+    SDL_SetWindowPosition(monitor.window, x + (emu_win_cfg.width * SDL_ZOOM) / 2 + 10, y);
+    SDL_SetWindowPosition(monitor2.window, x - (emu_win_cfg.width * SDL_ZOOM) / 2 - 10, y);
 #endif
 
     SDL_StartTextInput();
@@ -344,21 +362,21 @@ static void window_create(monitor_t * m)
     flag |= SDL_WINDOW_FULLSCREEN;
 #endif
 
-    m->window = SDL_CreateWindow("TFT Simulator",
+    m->window = SDL_CreateWindow(emu_win_cfg.title,
                               SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-                              SDL_HOR_RES * SDL_ZOOM, SDL_VER_RES * SDL_ZOOM, flag);       /*last param. SDL_WINDOW_BORDERLESS to hide borders*/
+                              emu_win_cfg.width * SDL_ZOOM, emu_win_cfg.height * SDL_ZOOM, flag);       /*last param. SDL_WINDOW_BORDERLESS to hide borders*/
 
     m->renderer = SDL_CreateRenderer(m->window, -1, SDL_RENDERER_SOFTWARE);
     m->texture = SDL_CreateTexture(m->renderer,
-                                SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, SDL_HOR_RES, SDL_VER_RES);
+                                SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, emu_win_cfg.width, emu_win_cfg.height);
     SDL_SetTextureBlendMode(m->texture, SDL_BLENDMODE_BLEND);
 
     /*Initialize the frame buffer to gray (77 is an empirical value) */
 #if SDL_DOUBLE_BUFFERED
-    SDL_UpdateTexture(m->texture, NULL, m->tft_fb_act, SDL_HOR_RES * sizeof(uint32_t));
+    SDL_UpdateTexture(m->texture, NULL, m->tft_fb_act, emu_win_cfg.width * sizeof(uint32_t));
 #else
-    m->tft_fb = (uint32_t *)malloc(sizeof(uint32_t) * SDL_HOR_RES * SDL_VER_RES);
-    memset(m->tft_fb, 0x44, SDL_HOR_RES * SDL_VER_RES * sizeof(uint32_t));
+    m->tft_fb = (uint32_t *)malloc(sizeof(uint32_t) * emu_win_cfg.width * emu_win_cfg.height);
+    memset(m->tft_fb, 0x44, emu_win_cfg.width * emu_win_cfg.height * sizeof(uint32_t));
 #endif
 
     m->sdl_refr_qry = true;
@@ -368,17 +386,17 @@ static void window_create(monitor_t * m)
 static void window_update(monitor_t * m)
 {
 #if SDL_DOUBLE_BUFFERED == 0
-    SDL_UpdateTexture(m->texture, NULL, m->tft_fb, SDL_HOR_RES * sizeof(uint32_t));
+    SDL_UpdateTexture(m->texture, NULL, m->tft_fb, emu_win_cfg.width * sizeof(uint32_t));
 #else
     if(m->tft_fb_act == NULL) return;
-    SDL_UpdateTexture(m->texture, NULL, m->tft_fb_act, SDL_HOR_RES * sizeof(uint32_t));
+    SDL_UpdateTexture(m->texture, NULL, m->tft_fb_act, emu_win_cfg.width * sizeof(uint32_t));
 #endif
     SDL_RenderClear(m->renderer);
     lv_disp_t * d = _lv_refr_get_disp_refreshing();
     if(d->driver->screen_transp) {
         SDL_SetRenderDrawColor(m->renderer, 0xff, 0, 0, 0xff);
         SDL_Rect r;
-        r.x = 0; r.y = 0; r.w = SDL_HOR_RES; r.h = SDL_VER_RES;
+        r.x = 0; r.y = 0; r.w = emu_win_cfg.width; r.h = emu_win_cfg.height;
         SDL_RenderDrawRect(m->renderer, &r);
     }
 

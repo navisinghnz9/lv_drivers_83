@@ -43,6 +43,16 @@ extern "C" {
  * GLOBAL PROTOTYPES
  **********************/
 
+/* Emulator window configuration */
+typedef struct {
+    uint16_t width;
+    uint16_t height;
+    const char *title;
+} sdl_emulator_window_cfg_t;
+
+/* Set emulator window configuration before sdl_init() */
+void sdl_set_emulator_window_cfg(const sdl_emulator_window_cfg_t *cfg);
+
 /**
  * Initialize SDL to be used as display, mouse and mouse wheel drivers.
  */
